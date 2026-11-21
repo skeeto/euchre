@@ -559,8 +559,30 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv)
         SDL_Log("euchre: %s", SDL_GetError());
         return SDL_APP_FAILURE;
     }
+    int top = 0, left = 0, right = 0, bottom = 0;
     if (!web) {
         SDL_SetWindowMinimumSize(os->window, MINWIN_W, MINWIN_H);
+        // The window size is the client area, and the display must also
+        // fit the frame around it: a 1280x800 client exactly fills a
+        // 1280x800 display (XP-era), and SDL centers it on the display,
+        // leaving the title bar off the top, which reads as fullscreen.
+        if (!SDL_GetWindowBordersSize(os->window, &top, &left, &bottom, &right)) {
+            top = left = right = bottom = 0;
+        }
+        SDL_Rect b;
+        if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(os->window), &b)) {
+            i32 W = w, H = h;
+            if (W+left+right > b.w) W = b.w - left - right;
+            if (H+top+bottom > b.h) H = b.h - top - bottom;
+            if (W < MINWIN_W) W = MINWIN_W;  // smaller than our own minimum
+            if (H < MINWIN_H) H = MINWIN_H;  // is no use either
+            if (W != w || H != h) {
+                SDL_SetWindowSize(os->window, W, H);
+                SDL_SetWindowPosition(os->window, b.x+(b.w-W)/2, b.y+(b.h-H)/2);
+                w = W;
+                h = H;
+            }
+        }
     }
     if (g.w>=MINWIN_W && !web) {
         // Only where some display still shows the window's top
@@ -571,7 +593,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv)
             SDL_Rect b, x;
             if (SDL_GetDisplayUsableBounds(ds[i], &b) && SDL_GetRectIntersection(&want, &b, &x) &&
                 x.w>=100 && x.h>=20) {
-                SDL_SetWindowPosition(os->window, g.x, g.y);
+                i32 px = g.x > b.x+left ? g.x : b.x+left;    // frame on screen
+                i32 py = g.y > b.y+top  ? g.y : b.y+top;
+                SDL_SetWindowPosition(os->window, px, py);
                 break;
             }
         }
