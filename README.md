@@ -37,6 +37,21 @@ Tests, and tools for measuring the computer players:
 The save loader has an AFL++ harness, `src/main_fuzz.cpp`; its header
 says how to build and run it.
 
+### 32-bit Windows
+
+With an `i686-w64-mingw32-` prefixed toolchain (w64devkit ships one;
+plain `-m32` needs multilib), configure a separate build directory:
+
+    $ cmake -B build-x86 -G Ninja \
+        -DCMAKE_C_COMPILER=i686-w64-mingw32-gcc \
+        -DCMAKE_CXX_COMPILER=i686-w64-mingw32-g++ \
+        -DCMAKE_RC_COMPILER=i686-w64-mingw32-windres \
+        -DCMAKE_SYSTEM_PROCESSOR=x86
+    $ cmake --build build-x86
+
+The result is an i386 `euchre.exe`, statically linked, that runs on
+64-bit Windows too (WoW64). `euchre_test` builds with it as well.
+
 ### Web
 
 The web build uses Emscripten (3.1.69 or later, whose clang has
