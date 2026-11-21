@@ -1,5 +1,7 @@
 # Euchre
 
+![Euchre on Windows XP](euchre.png)
+
 Four-handed partnership Euchre for one player: you and a computer
 partner against two computer opponents, each a character with a level
 and a style, from a sloppy beginner to an expert that samples the hidden
