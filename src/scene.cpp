@@ -646,11 +646,20 @@ static void drawtable(Draw *d, App *a)
     menubutton(d, a);
 
     // Cards, back to front, moving ones on top
+    // The kitty is a stack: while any of its cards is in flight, its cards
+    // that have already landed stay with it, or a landed upcard would pop
+    // beneath a card still sliding in under it.
+    b32 kittymoving = 0;
+    for (u32 m = g->kitty; m; m &= m-1) {
+        Sprite *s = a->spr + lowest(m);
+        kittymoving |= a->now>=s->t0 && a->now<s->t0+s->dur;
+    }
     Order ord[NCARDS];
     for (i32 c = 0; c < NCARDS; c++) {
         Sprite *s = a->spr + c;
         i32     z = placeof(a, c).z;
-        if (a->now>=s->t0 && a->now<s->t0+s->dur) {
+        b32     started = a->now >= s->t0;
+        if (started && (a->now<s->t0+s->dur || (kittymoving && has(g->kitty, c)))) {
             z += 1000;
         }
         ord[c] = {c, z};
